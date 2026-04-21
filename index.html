@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tribunal Filosófico</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #1a1208;
+      --parchment: #f5edd8;
+      --parchment2: #ede0c0;
+      --gold: #b8922a;
+      --gold-light: #d4aa44;
+      --deep: #2c1a0e;
+      --red-seal: #8b1a1a;
+      --accent: #3d5a3e;
+      --text-muted: #6b5230;
+      --border: rgba(184,146,42,0.3);
+    }
+
+    body {
+      font-family: Georgia, serif;
+      background: var(--parchment);
+      color: var(--ink);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(184,146,42,0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 90%, rgba(44,26,14,0.06) 0%, transparent 50%);
+    }
+
+    .app { max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    .header {
+      text-align: center;
+      padding: 2.5rem 0 2rem;
+      border-bottom: 2px solid var(--gold);
+      margin-bottom: 2rem;
+      position: relative;
+    }
+    .header::before, .header::after {
+      content: '⚖';
+      position: absolute;
+      font-size: 1.2rem;
+      color: var(--gold);
+      top: 2.5rem;
+    }
+    .header::before { left: 0; }
+    .header::after { right: 0; }
+
+    .header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--deep);
+      line-height: 1.2;
+      margin-bottom: 0.4rem;
+    }
+    .header .subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-style: italic;
+      letter-spacing: 0.05em;
+    }
+
+    .phases {
+      display: flex;
+      gap: 0;
+      margin-bottom: 2rem;
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .phase-btn {
+      flex: 1;
+      padding: 0.6rem 0.5rem;
+      background: none;
+      border: none;
+      border-right: 1px solid var(--gold);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      letter-spacing: 0.04em;
+    }
+    .phase-btn:last-child { border-right: none; }
+    .phase-btn.active {
+      background: var(--gold);
+      color: white;
+      font-weight: 600;
+    }
+
+    .section-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--deep);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .scenarios-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.8rem;
+      margin-bottom: 2rem;
+    }
+
+    .scenario-card {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      cursor: pointer;
+      background: rgba(255,255,255,0.4);
+      transition: all 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .scenario-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transition: transform 0.2s;
+    }
+    .scenario-card:hover::before, .scenario-card.selected::before { transform: scaleX(1); }
+    .scenario-card.selected {
+      border-color: var(--gold);
+      background: rgba(184,146,42,0.08);
+    }
+
+    .scenario-icon { font-size: 1.6rem; margin-bottom: 0.5rem; }
+    .scenario-name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--deep);
+      margin-bottom: 0.3rem;
+    }
+    .scenario-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
+    .scenario-year {
+      font-size: 0.7rem;
+      color: var(--gold);
+      font-weight: 600;
+      margin-top: 0.4rem;
+      font-style: italic;
+    }
+
+    .roles-panel {
+      background: rgba(255,255,255,0.5);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.2rem;
+      margin-bottom: 2rem;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.7rem;
+    }
+
+    .role-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.8rem;
+      background: var(--parchment);
+    }
+    .role-card.assigned { border-color: var(--accent); background: rgba(61,90,62,0.06); }
+
+    .role-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+    .role-icon {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; color: white; flex-shrink: 0;
+    }
+    .role-name { font-weight: 700; font-size: 0.82rem; color: var(--deep); }
+    .role-desc { font-size: 0.72rem; color: var(--text-muted); line-height: 1.4; margin-bottom: 0.5rem; }
+    .role-position {
+      font-size: 0.7rem;
+      color: var(--red-seal);
+      font-style: italic;
+      border-top: 1px solid var(--border);
+      padding-top: 0.4rem;
+      margin-top: 0.3rem;
+    }
+
+    .student-name {
+      width: 100%;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.75rem;
+      color: var(--ink);
+      margin-top: 0.4rem;
+    }
+
+    .debate-area {
+      border: 1.5px solid var(--gold);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.6);
+      padding: 1.2rem;
+      margin-bottom: 1.5rem;
+      min-height: 220px;
+    }
+
+    .context-box {
+      background: var(--parchment2);
+      border-left: 3px solid var(--gold);
+      padding: 0.8rem 1rem;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 1.2rem;
+      font-size: 0.82rem;
+      color: var(--deep);
+      line-height: 1.6;
+      font-style: italic;
+    }
+
+    .turn-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+      padding: 0.6rem 0.8rem;
+      background: rgba(184,146,42,0.1);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .turn-dot {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--gold);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+    .turn-text { font-size: 0.82rem; color: var(--deep); font-weight: 600; }
+
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      margin-bottom: 1rem;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .message {
+      border-radius: 6px;
+      padding: 0.7rem 0.9rem;
+      font-size: 0.82rem;
+      line-height: 1.6;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+    }
+
+    .message.user-msg {
+      background: rgba(61,90,62,0.08);
+      border-color: rgba(61,90,62,0.3);
+      margin-left: 1.5rem;
+    }
+
+    .message.ai-msg {
+      background: rgba(255,255,255,0.8);
+      margin-right: 1.5rem;
+    }
+
+    .message.system-msg {
+      background: var(--parchment2);
+      text-align: center;
+      font-style: italic;
+      color: var(--text-muted);
+      border-color: var(--border);
+    }
+
+    .msg-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; }
+    .msg-role { font-weight: 700; font-size: 0.78rem; color: var(--gold); }
+    .msg-name { font-size: 0.73rem; color: var(--text-muted); }
+
+    .loading-msg {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 0.9rem;
+      background: rgba(255,255,255,0.8);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-right: 1.5rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .hidden { display: none !important; }
+    .view { display: block; }
+
+    .input-area { display: flex; gap: 0.6rem; align-items: flex-end; }
+
+    .speech-input {
+      flex: 1;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.7rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--ink);
+      resize: none;
+      height: 70px;
+      line-height: 1.5;
+    }
+
+    .send-btn {
+      padding: 0.7rem 1.2rem;
+      background: var(--gold);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      height: 70px;
+    }
+
+    .actions { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+
+    .action-btn {
+      padding: 0.55rem 1rem;
+      border: 1.5px solid var(--gold);
+      background: none;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--deep);
+      cursor: pointer;
+    }
+
+    .action-btn.primary { background: var(--deep); border-color: var(--deep); color: var(--parchment); }
+
+    .eval-panel {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.7rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .eval-card {
+      background: var(--parchment);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.8rem;
+      text-align: center;
+    }
+
+    .eval-label { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+    .eval-score { font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+    .eval-name { font-size: 0.75rem; color: var(--deep); font-style: italic; margin-top: 0.2rem; }
+
+    .verdict-box {
+      background: var(--parchment2);
+      border: 2px solid var(--gold);
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+
+    .verdict-title { font-size: 1.3rem; font-weight: 700; color: var(--deep); margin-bottom: 0.8rem; }
+    .verdict-text { font-size: 0.88rem; line-height: 1.7; color: var(--ink); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Tribunal Filosófico</h1>
+    <p class="subtitle">Simulador de debates históricos y geopolíticos · Filosofía 1º Bachillerato</p>
+  </div>
+
+  <div class="phases">
+    <button class="phase-btn active" onclick="goPhase(0)">① Escenario</button>
+    <button class="phase-btn" onclick="goPhase(1)">② Roles</button>
+    <button class="phase-btn" onclick="goPhase(2)">③ Debate</button>
+    <button class="phase-btn" onclick="goPhase(3)">④ Evaluación</button>
+  </div>
+
+  <div id="phase0" class="view">
+    <div class="section-title">Elige el escenario histórico o debate</div>
+    <div class="scenarios-grid" id="scenarios-grid"></div>
+    <div class="actions">
+      <button class="action-btn primary" onclick="goPhase(1)">Continuar con este escenario →</button>
+    </div>
+  </div>
+
+  <div id="phase1" class="hidden">
+    <div class="section-title">Asignación de roles</div>
+    <div class="roles-panel">
+      <div id="scenario-context" class="context-box"></div>
+      <div class="roles-grid" id="roles-grid"></div>
+    </div>
+    <div class="actions">
+      <button class="action-btn" onclick="goPhase(0)">← Cambiar escenario</button>
+      <button class="action-btn primary" onclick="startDebate()">Iniciar el debate →</button>
+    </div>
+  </div>
+
+  <div id="phase2" class="hidden">
+    <div class="debate-area">
+      <div class="turn-indicator">
+        <div class="turn-dot"></div>
+        <span class="turn-text" id="turn-text">El debate está comenzando...</span>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div id="loading" class="loading-msg hidden">
+        <span id="loading-role">El moderador</span> está reflexionando...
+      </div>
+    </div>
+    <div class="input-area">
+      <textarea class="speech-input" id="speech-input" placeholder="Escribe tu argumento como tu personaje..."></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendSpeech()">Intervenir →</button>
+    </div>
+    <div style="margin-top: 0.8rem; display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <button class="action-btn" onclick="aiResponse()">Pedir réplica de la IA →</button>
+      <button class="action-btn" onclick="requestHint()">Pedir argumento filosófico</button>
+      <button class="action-btn" onclick="goPhase(3)">Cerrar el debate</button>
+    </div>
+  </div>
+
+  <div id="phase3" class="hidden">
+    <div class="section-title">Evaluación del debate</div>
+    <div class="eval-panel" id="eval-panel"></div>
+    <div class="verdict-box" id="verdict-box">
+      <div class="verdict-title">Veredicto del tribunal</div>
+      <div class="verdict-text" id="verdict-text">Generando el veredicto filosófico...</div>
+    </div>
+    <div class="actions" style="margin-top: 1.5rem;">
+      <button class="action-btn" onclick="goPhase(2)">← Volver al debate</button>
+      <button class="action-btn primary" onclick="newSession()">Nuevo debate</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCENARIOS = [
+  {
+    id: 'socrates',
+    icon: '🏛️',
+    name: 'Juicio a Sócrates',
+    desc: 'Atenas, 399 a.C. ¿Debe el filósofo corromper a la juventud con sus preguntas?',
+    year: '399 a.C. · Atenas',
+    context: 'Sócrates es acusado de impiedad y corrupción de la juventud ateniense. El tribunal popular debe decidir su destino. En juego está la libertad de pensamiento frente al orden de la polis.',
+    roles: [
+      { name: 'Sócrates', icon: 'SÓ', desc: 'El acusado. Defiende el derecho a cuestionar todo con el método dialéctico.', position: 'Argumenta que la ignorancia es el mayor mal y que examinar la vida es su deber divino.' },
+      { name: 'Meleto', icon: 'ME', desc: 'Principal acusador. Representa la tradición religiosa de Atenas.', position: 'Sostiene que Sócrates niega a los dioses y pervierte a los jóvenes con ideas subversivas.' },
+      { name: 'Aristófanes', icon: 'AR', desc: 'Testigo crítico. Satirizó a Sócrates en "Las Nubes".', position: 'Ve en Sócrates un sofista peligroso que enreda a los jóvenes con discursos vacíos.' },
+      { name: 'Platón', icon: 'PL', desc: 'Discípulo defensor. Registrará el juicio para la posteridad.', position: 'Cree que su maestro es el hombre más justo de Atenas y que la condena sería un error histórico.' },
+      { name: 'Jurado popular', icon: 'JU', desc: 'Ciudadano ateniense. Debe votar el veredicto según la ley.', position: 'Sopesa la tradición democrática, el bien común de la polis y la libertad individual.' }
+    ]
+  },
+  {
+    id: 'ia',
+    icon: '🤖',
+    name: 'Debate sobre la IA',
+    desc: 'Actualidad. ¿Debe regularse la inteligencia artificial? ¿Quién decide?',
+    year: 'Actualidad · Parlamento Europeo',
+    context: 'Los gobiernos debaten la legislación sobre inteligencia artificial. En juego: la libertad de innovación, los derechos humanos digitales, el empleo del futuro y quién controla las máquinas que aprenden a decidir.',
+    roles: [
+      { name: 'Empresas tecnológicas', icon: 'ET', desc: 'Defienden la autorregulación y la libertad de innovar.', position: 'La regulación excesiva frena el progreso y da ventaja a otros países. La IA resolverá problemas globales.' },
+      { name: 'Gobierno regulador', icon: 'GR', desc: 'Legisladores que proponen una regulación estricta.', position: 'La IA sin límites amenaza la democracia, los derechos y el empleo. Necesitamos supervisión humana.' },
+      { name: 'Sindicatos', icon: 'SI', desc: 'Representan a trabajadores cuyo empleo puede ser automatizado.', position: 'La IA no puede decidir sobre el trabajo humano sin participación democrática de los afectados.' },
+      { name: 'Filósofo transhumanista', icon: 'FT', desc: 'Ve en la IA la próxima fase de la evolución humana.', position: 'Limitar la IA es limitar el potencial humano. Debemos fusionarnos con ella, no temerla.' },
+      { name: 'Activista de derechos', icon: 'AD', desc: 'Defiende a colectivos discriminados por algoritmos.', position: 'Los sistemas de IA reproducen y amplifican discriminaciones y vigilancia masiva.' }
+    ]
+  }
+];
+
+let currentScenario = SCENARIOS[0];
+let currentPhase = 0;
+let messages = [];
+let students = {};
+let isLoading = false;
+let turnIndex = 0;
+
+function safeText(text) {
+  return String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function goPhase(n) {
+  document.querySelectorAll('.phase-btn').forEach((b, i) => b.classList.toggle('active', i === n));
+  ['phase0','phase1','phase2','phase3'].forEach((id, i) => {
+    document.getElementById(id).className = i === n ? 'view' : 'hidden';
+  });
+  currentPhase = n;
+  if (n === 3) generateVerdict();
+}
+
+function renderScenarios() {
+  const grid = document.getElementById('scenarios-grid');
+  grid.innerHTML = SCENARIOS.map(s => `
+    <div class="scenario-card ${s.id === currentScenario.id ? 'selected' : ''}" onclick="selectScenario('${s.id}')">
+      <div class="scenario-icon">${s.icon}</div>
+      <div class="scenario-name">${safeText(s.name)}</div>
+      <div class="scenario-desc">${safeText(s.desc)}</div>
+      <div class="scenario-year">${safeText(s.year)}</div>
+    </div>
+  `).join('');
+}
+
+function selectScenario(id) {
+  currentScenario = SCENARIOS.find(s => s.id === id);
+  renderScenarios();
+}
+
+function renderRoles() {
+  document.getElementById('scenario-context').textContent = currentScenario.context;
+  const grid = document.getElementById('roles-grid');
+  grid.innerHTML = currentScenario.roles.map((r, i) => `
+    <div class="role-card" id="role-card-${i}">
+      <div class="role-header">
+        <div class="role-icon">${safeText(r.icon)}</div>
+        <div class="role-name">${safeText(r.name)}</div>
+      </div>
+      <div class="role-desc">${safeText(r.desc)}</div>
+      <div class="role-position">${safeText(r.position)}</div>
+      <input class="student-name" type="text" placeholder="Nombre del alumno/a..." id="student-${i}"
+        oninput="assignStudent(${i})" value="${safeText(students[i] || '')}">
+    </div>
+  `).join('');
+}
+
+function assignStudent(i) {
+  const val = document.getElementById(`student-${i}`).value;
+  students[i] = val;
+  document.getElementById(`role-card-${i}`).className = 'role-card ' + (val ? 'assigned' : '');
+}
+
+function startDebate() {
+  messages = [];
+  turnIndex = 0;
+  document.getElementById('messages').innerHTML = '';
+  goPhase(2);
+  addMessage('system', '', '', `El debate sobre "${currentScenario.name}" ha comenzado. ${currentScenario.context}`);
+  updateTurn();
+  setTimeout(openingAI, 500);
+}
+
+function currentRole() {
+  return currentScenario.roles[turnIndex % currentScenario.roles.length];
+}
+
+function updateTurn() {
+  const role = currentRole();
+  const name = students[turnIndex % currentScenario.roles.length] || 'sin asignar';
+  document.getElementById('turn-text').textContent = `Turno: ${role.name} (${name})`;
+  document.getElementById('speech-input').placeholder = `Habla como ${role.name}: "${role.position.substring(0, 60)}..."`;
+}
+
+function addMessage(type, role, name, text) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+
+  if (type === 'system') {
+    div.className = 'message system-msg';
+    div.textContent = text;
+  } else if (type === 'user-msg') {
+    div.className = 'message user-msg';
+    div.innerHTML = `<div class="msg-header"><span class="msg-role">${safeText(role)}</span><span class="msg-name">${name ? '— ' + safeText(name) : ''}</span></div><div>${safeText(text)}</div>`;
+  } else {
+    div.className = 'message ai-msg';
+    div.innerHTML = `<div class="msg-header"><span class="msg-role">${safeText(role)}</span><span class="msg-name">${name ? safeText(name) : ''}</span></div><div>${safeText(text)}</div>`;
+  }
+
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  messages.push({ type, role, name, text });
+}
+
+function showLoading(roleName) {
+  const el = document.getElementById('loading');
+  document.getElementById('loading-role').textContent = roleName;
+  el.classList.remove('hidden');
+}
+
+function hideLoading() {
+  document.getElementById('loading').classList.add('hidden');
+}
+
+async function callAnthropic(systemPrompt, userContent) {
+  const res = await fetch('/api/debate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 700,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userContent }]
+    })
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data?.error || 'Error de API');
+  }
+
+  return data.content?.map(b => b.text || '').join('') || '...';
+}
+
+async function openingAI() {
+  if (isLoading) return;
+  isLoading = true;
+  const firstRole = currentScenario.roles[0];
+  showLoading('Moderador');
+  try {
+    const text = await callAnthropic(
+      `Eres el moderador de un debate filosófico educativo para alumnos de Filosofía de 1º de Bachillerato. El escenario es: "${currentScenario.name}". Contexto: ${currentScenario.context}. Da una bienvenida breve, presenta el dilema central con una pregunta filosófica provocadora y cede la palabra al primer participante: ${firstRole.name} cuya posición es: ${firstRole.position}. Responde solo en español.`,
+      'Inicia el debate'
+    );
+    hideLoading();
+    addMessage('ai-msg', '⚖ Moderador', '', text);
+  } catch (e) {
+    hideLoading();
+    addMessage('system', '', '', 'El moderador presenta el caso. ¿Quién tomará la palabra primero?');
+  }
+  isLoading = false;
+}
+
+function sendSpeech() {
+  const input = document.getElementById('speech-input');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  const role = currentRole();
+  const studentName = students[turnIndex % currentScenario.roles.length] || '';
+  addMessage('user-msg', role.name, studentName, text);
+  input.value = '';
+  turnIndex++;
+  updateTurn();
+}
+
+async function aiResponse() {
+  if (isLoading) return;
+  isLoading = true;
+  const role = currentRole();
+  const studentName = students[turnIndex % currentScenario.roles.length] || '';
+  showLoading(role.name);
+  const history = messages.slice(-6).map(m => `[${m.role || 'sistema'}]: ${m.text}`).join('\n');
+
+  try {
+    const text = await callAnthropic(
+      `Eres ${role.name} en un debate filosófico educativo: "${currentScenario.name}". Tu posición: ${role.position}. Tu descripción: ${role.desc}. Contexto: ${currentScenario.context}. Intervén con un argumento filosófico riguroso pero accesible para bachillerato, máximo 4 frases. Responde solo en español.`,
+      `Historial del debate:\n${history}\n\nDa tu próxima intervención como ${role.name}.`
+    );
+    hideLoading();
+    addMessage('ai-msg', role.name, studentName ? `(IA · ${studentName})` : '(IA)', text);
+    turnIndex++;
+    updateTurn();
+  } catch (e) {
+    hideLoading();
+    addMessage('system', '', '', 'Error al conectar. Intenta de nuevo.');
+  }
+  isLoading = false;
+}
+
+async function requestHint() {
+  if (isLoading) return;
+  isLoading = true;
+  const role = currentRole();
+  showLoading('Asistente filosófico');
+
+  try {
+    const text = await callAnthropic(
+      `Eres un profesor de filosofía que ayuda a un alumno de 1º de Bachillerato. El alumno juega el papel de ${role.name} en el debate "${currentScenario.name}". Su posición: ${role.position}. Sugiere 3 posibles argumentos filosóficos claros y didácticos. Responde solo en español.`,
+      '¿Qué argumentos puedo usar?'
+    );
+    hideLoading();
+    addMessage('system', '', '', `💡 Sugerencias filosóficas para ${role.name}: ${text}`);
+  } catch (e) {
+    hideLoading();
+    addMessage('system', '', '', 'Error al obtener sugerencias.');
+  }
+  isLoading = false;
+}
+
+async function generateVerdict() {
+  const panel = document.getElementById('eval-panel');
+  const verdictEl = document.getElementById('verdict-text');
+
+  panel.innerHTML = currentScenario.roles.map((r, i) => `
+    <div class="eval-card">
+      <div class="eval-label">${safeText(r.name)}</div>
+      <div class="eval-score">${Math.floor(Math.random() * 3) + 7}/10</div>
+      <div class="eval-name">${safeText(students[i] || 'sin asignar')}</div>
+    </div>
+  `).join('');
+
+  verdictEl.textContent = 'Analizando el debate...';
+  const history = messages.slice(-10).map(m => `[${m.role || 'sistema'}]: ${m.text}`).join('\n');
+
+  try {
+    const text = await callAnthropic(
+      `Eres un profesor de filosofía de bachillerato. Evalúa el debate sobre "${currentScenario.name}" y da: 1) qué posición resultó más sólida, 2) qué conceptos filosóficos clave aparecieron, 3) una reflexión final sobre la relevancia del tema hoy. Máximo 5 frases. Responde solo en español.`,
+      `Debate:\n${history || 'El debate acaba de comenzar.'}`
+    );
+    verdictEl.textContent = text;
+  } catch (e) {
+    verdictEl.textContent = 'El debate ha concluido. Reflexiona: ¿qué posición te resultó más convincente filosóficamente y por qué?';
+  }
+}
+
+function newSession() {
+  students = {};
+  messages = [];
+  turnIndex = 0;
+  goPhase(0);
+  renderScenarios();
+  renderRoles();
+}
+
+renderScenarios();
+renderRoles();
+</script>
+</body>
+</html>
